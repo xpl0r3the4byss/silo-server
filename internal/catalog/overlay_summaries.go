@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -100,7 +101,10 @@ func (r *ItemRepository) ListOverlaySummaries(ctx context.Context, contentIDs []
 }
 
 // listOverlaySummaries looks up each card once, in statements of at most
-// overlaySummaryBatch cards, and stops at the first error or cancellation.
+// overlaySummaryBatch cards, and stops at the first error or cancellation. With
+// the filter scoped to a library (AccessFilter.ScopedToLibrary), a card with no
+// file there, such as a collection's title from another library, is badged from
+// every accessible file, as its page lists them.
 func listOverlaySummaries(ctx context.Context, pool *pgxpool.Pool, contentIDs []string, filter AccessFilter) (map[string]*models.OverlaySummary, error) {
 	cards := uniqueExternalIDs(contentIDs)
 	summaries := make(map[string]*models.OverlaySummary, len(cards))
@@ -114,6 +118,14 @@ func listOverlaySummaries(ctx context.Context, pool *pgxpool.Pool, contentIDs []
 		if err := queryOverlaySummaries(ctx, pool, batch, filter, summaries); err != nil {
 			return nil, err
 		}
+	}
+	if filter.ScopeFilesToLibrary && filter.PresentationLibraryID != nil && len(summaries) < len(cards) {
+		missing := slices.DeleteFunc(cards, func(id string) bool { return summaries[id] != nil })
+		rest, err := listOverlaySummaries(ctx, pool, missing, filter.WithoutPresentationLibrary())
+		if err != nil {
+			return nil, err
+		}
+		maps.Copy(summaries, rest)
 	}
 	return summaries, nil
 }
@@ -158,6 +170,10 @@ func overlaySummariesQuery(contentIDs []string, filter AccessFilter) (string, []
 	conditions := []string{playableFileExists}
 	accessConditions, args := MediaFileAccessSQL("mf", filter, args)
 	conditions = append(conditions, accessConditions...)
+	if filter.ScopeFilesToLibrary && filter.PresentationLibraryID != nil {
+		args = append(args, *filter.PresentationLibraryID)
+		conditions = append(conditions, fmt.Sprintf("mf.media_folder_id = $%d", len(args)))
+	}
 	where := strings.Join(conditions, " AND ")
 	ranked := `mf.id, mf.content_id, mf.episode_id,
 				` + overlaySummaryResolutionRankSQL + ` AS resolution_rank,

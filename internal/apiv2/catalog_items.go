@@ -1016,6 +1016,8 @@ func (reg *Registry) listCatalogItems(ctx context.Context, cursors *Cursors, in 
 	if p != nil {
 		return nil, p
 	}
+	// Badges on one library's cards describe its own files, as its titles' pages do.
+	viewer.Access.ScopeFilesToLibrary = reg.versionsScopedToLibrary(ctx)
 	security := strconv.Itoa(claimsFrom(ctx).UserID) + "/" + viewer.ProfileID + "/" + viewerScopeDigest(ctx)
 	return reg.browseCatalog(ctx, cursors, svc, viewer, security, in)
 }

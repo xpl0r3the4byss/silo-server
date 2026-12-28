@@ -119,7 +119,11 @@ func (h *CatalogHandler) catalogItemResponses(ctx context.Context, v ItemViewer,
 	}()
 	go func() {
 		defer enrichWG.Done()
-		overlaySummaries = h.itemsH.listOverlaySummaries(ctx, resultItems, accessFilter)
+		badgeFilter := accessFilter
+		if len(libraryIDs) == 1 {
+			badgeFilter = accessFilter.ScopedToLibrary(libraryIDs[0])
+		}
+		overlaySummaries = h.itemsH.listOverlaySummaries(ctx, resultItems, badgeFilter)
 	}()
 	go func() {
 		defer enrichWG.Done()

@@ -147,3 +147,42 @@ func TestOverlaySummariesRankingMatchesGo(t *testing.T) {
 		}
 	}
 }
+
+// A card on a library's page badges that library's own file when
+// catalog.scope_versions_to_library is on.
+func TestOverlaySummariesScopeToLibrary(t *testing.T) {
+	pool, _ := overlayTestPool(t)
+	seedOverlayFiles(t, pool,
+		&models.MediaFile{ID: 1, ContentID: "both", MediaFolderID: 1, Resolution: "480p"},
+		&models.MediaFile{ID: 2, ContentID: "both", MediaFolderID: 2, Resolution: "1080p"},
+		&models.MediaFile{ID: 3, ContentID: "elsewhere", MediaFolderID: 2, Resolution: "1080p"},
+	)
+	fetcher := &Fetcher{pool: pool}
+	for _, tc := range []struct {
+		name            string
+		filter          catalog.AccessFilter
+		both, elsewhere string
+	}{
+		{"setting off", catalog.AccessFilter{}.ScopedToLibrary(1), "1080p", "1080p"},
+		{"no library", catalog.AccessFilter{ScopeFilesToLibrary: true}, "1080p", "1080p"},
+		{"first library", catalog.AccessFilter{ScopeFilesToLibrary: true}.ScopedToLibrary(1), "480p", "1080p"},
+		{"second library", catalog.AccessFilter{ScopeFilesToLibrary: true}.ScopedToLibrary(2), "1080p", "1080p"},
+		{"access still applies", catalog.AccessFilter{ScopeFilesToLibrary: true, AllowedLibraryIDs: []int{1}}.ScopedToLibrary(1), "480p", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := fetcher.ListOverlaySummaries(t.Context(), []string{"both", "elsewhere"}, tc.filter)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for id, want := range map[string]string{"both": tc.both, "elsewhere": tc.elsewhere} {
+				have := ""
+				if got[id] != nil {
+					have = got[id].Resolution
+				}
+				if have != want {
+					t.Errorf("%s: badge %q, want %q", id, have, want)
+				}
+			}
+		})
+	}
+}

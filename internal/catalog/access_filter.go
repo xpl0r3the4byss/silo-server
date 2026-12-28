@@ -94,6 +94,16 @@ func (f AccessFilter) WithoutPresentationLibrary() AccessFilter {
 	return f
 }
 
+// ScopedToLibrary is f for a card shown on libraryID's own page: when the read
+// opted in through ScopeFilesToLibrary, files are limited to that library.
+// Without the opt-in it is f unchanged.
+func (f AccessFilter) ScopedToLibrary(libraryID int) AccessFilter {
+	if f.ScopeFilesToLibrary && libraryID > 0 {
+		f.PresentationLibraryID = &libraryID
+	}
+	return f
+}
+
 // LibraryScope resolves the libraries a read may touch: the requested
 // libraries (none requested means every library), limited to
 // AllowedLibraryIDs, minus DisabledLibraryIDs. A nil AllowedLibraryIDs is
@@ -493,8 +503,8 @@ func intInSlice(value int, values []int) bool {
 // FilterMediaFilesByAccess drops file versions the viewer cannot access —
 // the FileAllowedByAccess predicate — and, when the read opted in through
 // ScopeFilesToLibrary, versions stored outside the presentation library. The
-// library scope is Go-only: MediaFileAccessSQL does not mirror it because no
-// SQL caller sets a presentation library.
+// library scope is not part of MediaFileAccessSQL; card badges, the one SQL read
+// that takes it, add it in overlaySummariesQuery.
 func FilterMediaFilesByAccess(files []*models.MediaFile, filter AccessFilter) []*models.MediaFile {
 	scopeLibrary := filter.ScopeFilesToLibrary && filter.PresentationLibraryID != nil
 	unrestricted := filter.AllowedLibraryIDs == nil &&

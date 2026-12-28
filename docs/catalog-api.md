@@ -910,6 +910,10 @@ non-missing media file: resolution first, then dynamic range. A series includes
 all its eligible episode files even when an episode also appears on the page.
 Library restrictions and the playback quality ceiling apply before selecting the
 file, so a restricted profile's badge describes a file that profile can access.
+With `catalog.scope_versions_to_library` on, a card on one library's page, in a
+`listCatalogItems` read naming one library, or in a Home row that carries a
+`library_id` takes its badge from that library's files, as the page it opens lists
+them. A title with no file in that library keeps the badge of its best accessible file.
 
 Each section response reads current committed file metadata. Badge summaries have
 no result cache: a subsequent request sees file updates, removals, and library

@@ -1240,7 +1240,8 @@ func (h *SectionHandler) buildSectionsWithUserStates(ctx context.Context, withIt
 
 	// These lookups read shared inputs and own separate results. Wait before
 	// assembling cards so v1 and v2 both pay the slowest lookup, not their sum.
-	overlaySummaries := make(map[string]*models.OverlaySummary)
+	badgeRows := sectionBadgeRows(withItems, libraryID, viewerAccess)
+	overlaySummaries := make(map[int]map[string]*models.OverlaySummary, len(badgeRows))
 	var playTargets map[string]string
 	var userStates map[string]*itemUserStateResponse
 	var imageURLs map[sectionItemImageKey]sectionItemImageURLs
@@ -1253,12 +1254,14 @@ func (h *SectionHandler) buildSectionsWithUserStates(ctx context.Context, withIt
 		if len(contentIDs) == 0 || h.fetcher == nil {
 			return
 		}
-		summaries, err := h.fetcher.ListOverlaySummaries(ctx, contentIDs, viewerAccess)
-		if err != nil {
-			slog.Log(ctx, ctxerr.LogLevel(ctx, err, slog.LevelError), "loading overlay summaries", "component", "api", "error", err)
-			return
+		for badgeLibrary, rows := range badgeRows {
+			summaries, err := h.fetcher.ListOverlaySummaries(ctx, uniqueSectionContentIDs(rows), viewerAccess.ScopedToLibrary(badgeLibrary))
+			if err != nil {
+				slog.Log(ctx, ctxerr.LogLevel(ctx, err, slog.LevelError), "loading overlay summaries", "component", "api", "error", err)
+				return
+			}
+			overlaySummaries[badgeLibrary] = summaries
 		}
-		overlaySummaries = summaries
 	})
 
 	goSectionLookup(ctx, &wg, sectionLookupPlayTargets, timings, func() { playTargets = h.resolveSectionPlayableTargets(ctx, allItems, libraryID, viewerAccess) })
@@ -1290,6 +1293,7 @@ func (h *SectionHandler) buildSectionsWithUserStates(ctx context.Context, withIt
 	position := 0
 	for _, s := range withItems {
 		items := make([]sectionItemResponse, 0, len(s.Items))
+		badges := overlaySummaries[sectionBadgeLibrary(s, libraryID, viewerAccess)]
 		for _, item := range s.Items {
 			card := item
 			if position < len(localizedItems) && localizedItems[position] != nil {
@@ -1298,7 +1302,7 @@ func (h *SectionHandler) buildSectionsWithUserStates(ctx context.Context, withIt
 			position++
 			meta := sectionCardMeta(s, item.ContentID, episodeMeta, mangaChapterMeta)
 			imageKey := sectionItemImageKey{sectionID: s.ID, contentID: item.ContentID}
-			response := h.toSectionItemResponse(s.SectionType, card, meta, overlaySummaries[item.ContentID], userStates[item.ContentID], imageURLs[imageKey], playTargets[playableTargetKeyForItem(item)])
+			response := h.toSectionItemResponse(s.SectionType, card, meta, badges[item.ContentID], userStates[item.ContentID], imageURLs[imageKey], playTargets[playableTargetKeyForItem(item)])
 			response.PendingTranslationLanguage = pendingTranslations[item.ContentID]
 			items = append(items, response)
 		}
@@ -1320,6 +1324,33 @@ func (h *SectionHandler) buildSectionsWithUserStates(ctx context.Context, withIt
 	}
 	availability.attach(ctx, resp.Sections)
 	return resp
+}
+
+// sectionBadgeLibrary is the library whose files badge the row's cards: the
+// library page the row is on, else the one library a Home row opens its cards
+// in. It is 0, for every accessible file, when there is no such library or
+// catalog.scope_versions_to_library is off.
+func sectionBadgeLibrary(section sections.SectionWithItems, pageLibraryID *int, viewerAccess catalog.AccessFilter) int {
+	if !viewerAccess.ScopeFilesToLibrary {
+		return 0
+	}
+	if pageLibraryID != nil {
+		return *pageLibraryID
+	}
+	if id := section.SingleLibraryID(viewerAccess); id != nil {
+		return *id
+	}
+	return 0
+}
+
+// sectionBadgeRows groups the rows by sectionBadgeLibrary.
+func sectionBadgeRows(withItems []sections.SectionWithItems, pageLibraryID *int, viewerAccess catalog.AccessFilter) map[int][]sections.SectionWithItems {
+	rows := make(map[int][]sections.SectionWithItems)
+	for _, section := range withItems {
+		id := sectionBadgeLibrary(section, pageLibraryID, viewerAccess)
+		rows[id] = append(rows[id], section)
+	}
+	return rows
 }
 
 // uniqueSectionContentIDs lists each content ID on the rows once, in row order.
