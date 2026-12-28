@@ -15,6 +15,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/Silo-Server/silo-server/internal/ai/reasoning"
 	"github.com/Silo-Server/silo-server/internal/cronspec"
@@ -69,6 +70,24 @@ const SetupCompletedSettingKey = "setup.completed"
 // deliberately runs without mail stops asking every admin. Only the web
 // client reads it; empty hides nothing.
 const DashboardHiddenAttentionSettingKey = "ui.dashboard.hidden_attention"
+
+// LibraryTabsSettingKey groups libraries into named navigation tabs, as a
+// JSON array of {"title", "library_ids"} in tab order. Clients that draw
+// library tabs (the Apple TV app) read each library's tab from its own row in
+// GET /api/v2/user/libraries, so every viewer gets the same tabs without
+// setting up a device. Empty, the default, leaves the tabs to each client.
+const LibraryTabsSettingKey = "ui.library_tabs"
+
+const (
+	maxLibraryTabs        = 12
+	maxLibraryTabTitleLen = 40
+)
+
+// LibraryTab is one tab of LibraryTabsSettingKey.
+type LibraryTab struct {
+	Title      string `json:"title"`
+	LibraryIDs []int  `json:"library_ids"`
+}
 
 const (
 	maxDashboardHiddenAttentionIDs   = 32
@@ -576,6 +595,7 @@ var adminSettingDefaults = map[string]string{
 	PlaybackTranscodeSoftwareToneMapSettingKey:       "true",
 	CatalogScopeVersionsToLibrarySettingKey:          "false",
 	CatalogShowUnavailableEpisodesSettingKey:         "true",
+	LibraryTabsSettingKey:                            "",
 	AccessUnratedContentSettingKey:                   AccessUnratedContentHide,
 	CatalogExtraRatingSourcesSettingKey:              "",
 	userstore.WatchedThresholdSettingKey:             "90",
@@ -1189,6 +1209,14 @@ func NormalizeAdminSetting(key, raw string) (string, error) {
 	case DashboardHiddenAttentionSettingKey:
 		return normalizeDashboardHiddenAttention(value)
 
+	case LibraryTabsSettingKey:
+		tabs, err := ParseLibraryTabs(value)
+		if err != nil || len(tabs) == 0 {
+			return "", err
+		}
+		encoded, err := json.Marshal(tabs)
+		return string(encoded), err
+
 	case "defaults.card_overlays", "opslog.bucket_policies", "ui.admin_theme_vars":
 		if value == "" {
 			return "", nil
@@ -1669,6 +1697,52 @@ func normalizeDashboardHiddenAttention(value string) (string, error) {
 	}
 	encoded, _ := json.Marshal(kept)
 	return string(encoded), nil
+}
+
+// ParseLibraryTabs reads a LibraryTabsSettingKey value. A library belongs to
+// one tab, tab titles are unique whatever their case, and a tab without
+// libraries is dropped.
+func ParseLibraryTabs(value string) ([]LibraryTab, error) {
+	if strings.TrimSpace(value) == "" {
+		return nil, nil
+	}
+	var tabs []LibraryTab
+	if err := json.Unmarshal([]byte(value), &tabs); err != nil {
+		return nil, fmt.Errorf("%s must be a JSON array of tabs with a title and library_ids", LibraryTabsSettingKey)
+	}
+	kept := make([]LibraryTab, 0, len(tabs))
+	titles := make(map[string]bool, len(tabs))
+	placed := make(map[int]bool)
+	for _, tab := range tabs {
+		title := strings.TrimSpace(tab.Title)
+		switch {
+		case title == "":
+			return nil, fmt.Errorf("%s needs a title for every tab", LibraryTabsSettingKey)
+		case utf8.RuneCountInString(title) > maxLibraryTabTitleLen:
+			return nil, fmt.Errorf("%s titles must be at most %d characters", LibraryTabsSettingKey, maxLibraryTabTitleLen)
+		case titles[strings.ToLower(title)]:
+			return nil, fmt.Errorf("%s has two tabs named %q", LibraryTabsSettingKey, title)
+		}
+		titles[strings.ToLower(title)] = true
+		ids := make([]int, 0, len(tab.LibraryIDs))
+		for _, id := range tab.LibraryIDs {
+			if id <= 0 {
+				return nil, fmt.Errorf("%s library ids must be positive", LibraryTabsSettingKey)
+			}
+			if placed[id] {
+				return nil, fmt.Errorf("%s has library %d in more than one place", LibraryTabsSettingKey, id)
+			}
+			placed[id] = true
+			ids = append(ids, id)
+		}
+		if len(ids) > 0 {
+			kept = append(kept, LibraryTab{Title: title, LibraryIDs: ids})
+		}
+	}
+	if len(kept) > maxLibraryTabs {
+		return nil, fmt.Errorf("%s may have at most %d tabs", LibraryTabsSettingKey, maxLibraryTabs)
+	}
+	return kept, nil
 }
 
 func normalizeAdminEnum(key, value string, allowed ...string) (string, error) {

@@ -27171,6 +27171,10 @@
             "format": "int64",
             "type": "integer"
           },
+          "tab": {
+            "$ref": "#/components/schemas/UserLibraryTab",
+            "description": "The navigation tab the administrator put the library in, for clients that draw library tabs. Absent when the library is in none; when no library has one, a client uses its own tabs"
+          },
           "type": {
             "type": "string"
           }
@@ -80443,6 +80447,10 @@
             "format": "int64",
             "type": "integer"
           },
+          "tab": {
+            "$ref": "#/components/schemas/UserLibraryTab",
+            "description": "The navigation tab the administrator put the library in, for clients that draw library tabs. Absent when the library is in none; when no library has one, a client uses its own tabs"
+          },
           "type": {
             "type": "string"
           }
@@ -80494,6 +80502,40 @@
           "revision",
           "state",
           "allowed"
+        ],
+        "type": "object"
+      },
+      "UserLibraryTab": {
+        "additionalProperties": false,
+        "properties": {
+          "order": {
+            "description": "The library's place within its tab, from 0",
+            "examples": [
+              0
+            ],
+            "format": "int64",
+            "type": "integer"
+          },
+          "position": {
+            "description": "The tab's place among the tabs, from 0",
+            "examples": [
+              0
+            ],
+            "format": "int64",
+            "type": "integer"
+          },
+          "title": {
+            "description": "The tab's name. Libraries with the same title share the tab",
+            "examples": [
+              "Family Videos"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "position",
+          "order"
         ],
         "type": "object"
       },

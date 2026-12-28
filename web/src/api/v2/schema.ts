@@ -29416,6 +29416,8 @@ export interface components {
       poster_url?: string;
       /** Format: int64 */
       sort_order: number;
+      /** @description The navigation tab the administrator put the library in, for clients that draw library tabs. Absent when the library is in none; when no library has one, a client uses its own tabs */
+      tab?: components["schemas"]["UserLibraryTab"];
       type: string;
     };
     AdminProfileMDBListImport: {
@@ -52262,6 +52264,8 @@ export interface components {
       poster_url?: string;
       /** Format: int64 */
       sort_order: number;
+      /** @description The navigation tab the administrator put the library in, for clients that draw library tabs. Absent when the library is in none; when no library has one, a client uses its own tabs */
+      tab?: components["schemas"]["UserLibraryTab"];
       type: string;
     };
     UserLibraryCapabilitiesOutputBody: {
@@ -52280,6 +52284,25 @@ export interface components {
        * @example true
        */
       supports_include_hidden: boolean;
+    };
+    UserLibraryTab: {
+      /**
+       * Format: int64
+       * @description The library's place within its tab, from 0
+       * @example 0
+       */
+      order: number;
+      /**
+       * Format: int64
+       * @description The tab's place among the tabs, from 0
+       * @example 0
+       */
+      position: number;
+      /**
+       * @description The tab's name. Libraries with the same title share the tab
+       * @example Family Videos
+       */
+      title: string;
     };
     UserSettingBatchEntry: {
       /**

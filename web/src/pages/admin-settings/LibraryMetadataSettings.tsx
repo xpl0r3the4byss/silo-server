@@ -30,6 +30,8 @@ import {
   isNodeBackedExecution,
   subtitleSyncExecutionOptions,
 } from "./playbackSettings.utils";
+import { LibraryTabsField } from "./LibraryTabsField";
+import { LIBRARY_TABS_KEY, LIBRARY_TABS_TEXT } from "./libraryTabs";
 import { SavedLanguagesField } from "./SavedLanguagesField";
 import { SettingField, SettingFieldStatus } from "./SettingField";
 import { WORKER_SETTING_DEFAULTS, hasWorkerOverrides } from "./settingsWorkerDefaults";
@@ -95,6 +97,7 @@ const SUBTITLE_SYNC_KEYS = ["subtitles.auto_sync", ...SUBTITLE_SYNC_ADVANCED_KEY
 
 const KEYS = [
   ...GENERAL_KEYS,
+  LIBRARY_TABS_KEY,
   ...SCANNING_GROUP_KEYS,
   ...MATURITY_KEYS,
   ...RATINGS_KEYS,
@@ -230,6 +233,14 @@ export default function LibraryMetadataSettings() {
             value={form.getValue(SAVED_LANGUAGES_KEY)}
             persistedValue={form.getPersistedValue(SAVED_LANGUAGES_KEY)}
             onChange={(value) => form.setValue(SAVED_LANGUAGES_KEY, value)}
+          />
+        </FieldGroup>
+
+        <FieldGroup label={LIBRARY_TABS_TEXT.group} dirty={anyDirty([LIBRARY_TABS_KEY])}>
+          <LibraryTabsField
+            value={form.getValue(LIBRARY_TABS_KEY)}
+            onChange={(value) => form.setValue(LIBRARY_TABS_KEY, value)}
+            disabled={form.envVar(LIBRARY_TABS_KEY) != null}
           />
         </FieldGroup>
 

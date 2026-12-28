@@ -39,6 +39,10 @@ func TestNormalizeAdminSettingRejectsInvalidValues(t *testing.T) {
 		{key: "defaults.ui.title_art", value: "off"},
 		{key: "autoscan.events_retention_days", value: "3651"},
 		{key: DashboardHiddenAttentionSettingKey, value: `["email",null]`},
+		{key: LibraryTabsSettingKey, value: `{"title":"DVDs"}`},
+		{key: LibraryTabsSettingKey, value: `[{"title":" ","library_ids":[1]}]`},
+		{key: LibraryTabsSettingKey, value: `[{"title":"Movies","library_ids":[1]},{"title":"movies","library_ids":[2]}]`},
+		{key: LibraryTabsSettingKey, value: `[{"title":"Movies","library_ids":[1]},{"title":"DVDs","library_ids":[1]}]`},
 		{key: MetadataSavedLanguagesSettingKey, value: "es,x-silo-original"},
 		{key: MetadataSavedLanguagesSettingKey, value: "es,all languages"},
 	}

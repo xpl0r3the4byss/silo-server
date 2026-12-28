@@ -52,7 +52,7 @@ var serverSpecificSettings = append(strings.Fields(`
 	notifications.push_relay_ notifications.web_push.vapid_keypair
 	jellyfin_compat.public_url jellyfin_compat.web_install_dir
 	recommendations.embedding_provider_id recommendations.embedding_lock recommendations.policy_marked_generation
-	media_images. chapter_thumbnails. ui.dashboard.hidden_attention
+	media_images. chapter_thumbnails. ui.dashboard.hidden_attention ui.library_tabs
 	direct_connections.
 `), plugins.ProvisionRestoreHoldKey)
 

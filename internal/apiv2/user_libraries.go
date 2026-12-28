@@ -6,6 +6,7 @@ import (
 	"strconv"
 
 	"github.com/Silo-Server/silo-server/internal/api/handlers"
+	"github.com/Silo-Server/silo-server/internal/config"
 )
 
 type UserLibraryService interface {
@@ -26,6 +27,15 @@ type UserLibrary struct {
 	// BoxSetsEnabled tells a client the library's movies can have a box set
 	// (for search, only with box_sets_in_search).
 	BoxSetsEnabled bool `json:"box_sets_enabled" doc:"The library gathers movies of one TMDB collection into a box set, which movie pages and, when box_sets_in_search is true, search show; browsing lists each movie" example:"false"`
+	// Tab is the navigation tab the administrator put the library in.
+	Tab *UserLibraryTab `json:"tab,omitempty" doc:"The navigation tab the administrator put the library in, for clients that draw library tabs. Absent when the library is in none; when no library has one, a client uses its own tabs"`
+}
+
+// UserLibraryTab places a library in the administrator's navigation tabs.
+type UserLibraryTab struct {
+	Title    string `json:"title" doc:"The tab's name. Libraries with the same title share the tab" example:"Family Videos"`
+	Position int    `json:"position" doc:"The tab's place among the tabs, from 0" example:"0"`
+	Order    int    `json:"order" doc:"The library's place within its tab, from 0" example:"0"`
 }
 
 type UserLibraryListOutput struct{ Body Collection[UserLibrary] }
@@ -59,12 +69,39 @@ func registerUserLibraries(reg *Registry) {
 		if err != nil {
 			return nil, serviceProblem(err)
 		}
+		tabs := reg.libraryTabs(ctx)
 		items := make([]UserLibrary, 0, len(views))
 		for _, view := range views {
-			items = append(items, userLibraryOf(view))
+			item := userLibraryOf(view)
+			item.Tab = tabs[view.ID]
+			items = append(items, item)
 		}
 		return &UserLibraryListOutput{Body: NewCollection(items)}, nil
 	})
+}
+
+// libraryTabs maps each library the administrator put in a navigation tab
+// (ui.library_tabs) to its place. An unreadable setting leaves the tabs to the
+// client rather than failing the list.
+func (reg *Registry) libraryTabs(ctx context.Context) map[int]*UserLibraryTab {
+	if reg.deps.CatalogSettings == nil {
+		return nil
+	}
+	value, err := reg.deps.CatalogSettings.Get(ctx, config.LibraryTabsSettingKey)
+	if err != nil {
+		return nil
+	}
+	tabs, err := config.ParseLibraryTabs(value)
+	if err != nil {
+		return nil
+	}
+	placed := make(map[int]*UserLibraryTab)
+	for position, tab := range tabs {
+		for order, id := range tab.LibraryIDs {
+			placed[id] = &UserLibraryTab{Title: tab.Title, Position: position, Order: order}
+		}
+	}
+	return placed
 }
 
 func userLibraryOf(view handlers.UserLibraryView) UserLibrary {

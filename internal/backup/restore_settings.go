@@ -232,6 +232,7 @@ var settingRulesByPage = []struct {
 		"media_images.":                 SettingServerSpecific,
 		"chapter_thumbnails.":           SettingServerSpecific,
 		"ui.dashboard.hidden_attention": SettingServerSpecific,
+		"ui.library_tabs":               SettingServerSpecific,
 		"watchsync.simkl.":              SettingExternalService,
 		"taskmanager.":                  SettingPortable,
 		"autoscan.":                     SettingPortable,

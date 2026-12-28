@@ -529,7 +529,10 @@ a write from a stale cached web bundle still succeeds, but nothing reads the val
 
 `GET /api/v2/user/libraries` returns an `items` collection of enabled libraries
 visible to the account or selected household profile. Each item contains a string
-`id`, `name`, `type`, `sort_order`, and optional `poster_url`. The projection
+`id`, `name`, `type`, `sort_order`, and optional `poster_url`. A library the
+administrator put in a navigation tab (`ui.library_tabs`) also carries `tab`:
+its `title`, the tab's `position`, and the library's `order` within it. When no
+library has one, a client uses tabs of its own. The projection
 excludes storage paths and administrator scan metadata. The configuration list
 retains complete enumeration in `sort_order`, then ID order, as library
 administration does; it does not claim database-bounded paging.
@@ -1163,6 +1166,14 @@ and upcoming episodes, those a library has no file for. Off, the
 unavailable-episodes capability reports `disabled` and its lists answer
 nothing. It is server-wide and applies without a restart; see "Upcoming and
 missing episodes" in [catalog-api.md](catalog-api.md).
+
+`ui.library_tabs` (default empty) groups libraries into navigation tabs for
+clients that draw them, such as the Apple TV app: a JSON array of
+`{"title": "Family Videos", "library_ids": [6, 8]}` in tab order. Titles are
+unique and at most 40 characters, a library belongs to one tab, a tab without
+libraries is dropped, and there are at most 12 tabs. Clients read it as `tab` on
+each row of `GET /api/v2/user/libraries`. It applies without a restart. A
+restore never brings it back, because it names libraries by this server's ids.
 
 `catalog.extra_rating_sources` (default empty) lists, comma-separated, the
 external rating sources clients show in addition to IMDb and TMDB, which always
