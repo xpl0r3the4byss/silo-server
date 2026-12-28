@@ -905,6 +905,13 @@ present only on a started book that is not played: listening position over the
 progress record's duration, or ebook reading progress. One state lookup covers
 all three lists; without a profile both stay absent.
 
+A movie whose disc images are numbered (`Title (Year) Disc 1 - Label.iso`, `Disc 2/`,
+`DVD2`) is a disc set. Its item detail lists them in `discs`, each with its `number`,
+`label`, `file_id`, main title length, number of other titles, and whether it has a
+`disc_menu`; `season_number` is reserved for a season's discs. Each disc is a version of
+its own, never a part of one film, and cards carry `overlay_summary.disc_count`. One disc
+is not a set, so both are absent.
+
 Home and library section cards derive `overlay_summary` from the best accessible,
 non-missing media file: resolution first, then dynamic range. A series includes
 all its eligible episode files even when an episode also appears on the page.

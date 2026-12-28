@@ -244,6 +244,29 @@ function currentProfileQualityFallback(profile?: Profile | null): string | null 
   return profile?.quality_preference || null;
 }
 
+/**
+ * Fills in a pick that only names a track's catalog index, which is all a
+ * disc's menu knows, from the tracks of the picked file.
+ */
+export function describePickedSubtitle(
+  picked: PrePlaySubtitleSelection | null | undefined,
+  tracks: WatchDetail["versions"][number]["subtitle_tracks"],
+): PrePlaySubtitleSelection | null | undefined {
+  if (picked?.track_index === undefined || picked.language !== undefined) return picked;
+  const track = tracks?.find((candidate) => candidate.index === picked.track_index);
+  if (!track) return picked;
+  const language = track.language?.trim();
+  return {
+    ...picked,
+    language: language || UNTAGGED_SUBTITLE_LANGUAGE,
+    codec: track.codec,
+    label:
+      track.title?.trim() || track.embedded_title?.trim() || track.file_name?.trim() || language,
+    forced: track.forced,
+    hearing_impaired: track.hearing_impaired,
+  };
+}
+
 function buildInitialSubtitleTrackIndexes({
   item,
   audioTrackIndex,
@@ -402,7 +425,10 @@ export function buildWatchPageProps({
           hearing_impaired: item.effective_subtitle_track_signature.hearing_impaired,
         }
       : null;
-  const requestSubtitleSelection = request.prePlaySubtitleSelection;
+  const requestSubtitleSelection = describePickedSubtitle(
+    request.prePlaySubtitleSelection,
+    item.versions.find((version) => version.file_id === request.fileId)?.subtitle_tracks,
+  );
   const preferredSubtitleLanguage =
     request.prePlaySubtitleMode === "off"
       ? ""

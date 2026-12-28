@@ -272,4 +272,15 @@ export const TECH_OVERLAYS: readonly OverlayDef[] = [
     iconCapable: true,
     getValue: (d) => (d.multi_sub ? t("web.settings.overlays.badge.multiSub.value") : null),
   },
+  {
+    id: "disc_count",
+    category: "tech",
+    // Not in the shared translation catalog yet.
+    label: "Disc set",
+    description: "Shown when a title is a set of two or more disc images",
+    defaultPosition: "bottom-left",
+    defaultEnabled: true,
+    iconCapable: false,
+    getValue: (d) => ((d.disc_count ?? 0) > 1 ? `${d.disc_count} Discs` : null),
+  },
 ];

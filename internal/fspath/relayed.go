@@ -82,8 +82,8 @@ func RedactRelayed(s string) string {
 	return s
 }
 
-// OpenReader opens name for random reads: a path as its file, a relayed
-// input through the relay. ctx bounds a relayed reader's reads; a file is not
+// OpenReader opens name for random reads: a path as its file, a title of a
+// disc image from the image, a relayed input through the relay. ctx bounds a relayed reader's reads; a file is not
 // tied to it. The caller closes the reader.
 func OpenReader(ctx context.Context, name string) (Reader, error) {
 	if r := relayedSources(); r != nil && r.Owns(name) {
@@ -91,6 +91,9 @@ func OpenReader(ctx context.Context, name string) (Reader, error) {
 	}
 	if err := ctx.Err(); err != nil {
 		return nil, err
+	}
+	if IsDiscTitle(name) {
+		return openDiscTitle(name)
 	}
 	return Open(name)
 }
@@ -115,5 +118,5 @@ func guardArgs(binary string, args []string) ([]string, bool) {
 		relayed = len(rewritten) != len(args)
 		args = rewritten
 	}
-	return guardLocalMediaArgs(binary, args), relayed
+	return discInputArgs(guardLocalMediaArgs(binary, args)), relayed
 }

@@ -204,7 +204,7 @@ func (c *SubtitleCache) readSourced(extract SUPExtractFunc, admit bool) SUPExtra
 		return demux
 	}
 	return func(ctx context.Context, opts StreamExtractOpts) error {
-		if opts.Embedded == nil || opts.Packets != nil {
+		if opts.Embedded == nil || opts.Packets != nil || isDiscSubtitle(opts) {
 			return demux(ctx, opts)
 		}
 		if _, format := streamExtractOutput(opts.SourceCodec, opts.TargetFormat); format == subtitleMuxerWebVTT {

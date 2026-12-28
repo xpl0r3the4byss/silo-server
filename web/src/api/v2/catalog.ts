@@ -344,6 +344,7 @@ export function catalogItemDetailFromV2(item: CatalogItemDetailV2): ItemDetail {
     folder_paths: item.folder_paths,
     videos: item.videos,
     extras: item.extras,
+    discs: item.discs?.map((disc) => ({ ...disc, file_id: Number(disc.file_id) })),
     versions: item.versions.map(fileVersionFromV2),
     playback_variants: item.playback_variants?.map(playbackVariantFromV2),
     subtitles: item.subtitles.map(subtitleInfoFromV2),

@@ -679,6 +679,8 @@ export interface OverlaySummary {
   edition?: string;
   multi_audio?: boolean;
   multi_sub?: boolean;
+  /** How many discs a set of numbered disc images has; absent below two. */
+  disc_count?: number;
 }
 
 // Browse
@@ -879,6 +881,8 @@ export interface FileVersion {
   presentation_part_index?: number;
   presentation_part_total?: number;
   multi_episode_start?: number;
+  /** The file is a DVD image with menus. */
+  disc_menu?: boolean;
   multi_episode_end?: number;
   effective_audio_track_index?: number;
   effective_audio_language?: string;
@@ -1091,6 +1095,17 @@ export interface ItemVideo {
 }
 
 /** Local extras file attached to an item; content_id is a watchable target. */
+/** One disc of a set, which belongs to a movie or to a season. */
+export interface CatalogDisc {
+  number: number;
+  season_number?: number;
+  label?: string;
+  file_id: number;
+  duration_seconds?: number;
+  extra_count?: number;
+  disc_menu?: boolean;
+}
+
 export interface ItemExtra {
   content_id: string;
   kind: string;
@@ -1210,6 +1225,8 @@ export interface ItemDetail {
   videos?: ItemVideo[];
   // Local extras files, pre-sorted by kind.
   extras?: ItemExtra[];
+  /** The numbered disc images to choose from, when there are two or more. */
+  discs?: CatalogDisc[];
 
   // Playback.
   versions: FileVersion[];

@@ -239,6 +239,7 @@ type ExtraWithFile struct {
 	models.MediaExtra
 	FileID   int
 	Duration int // seconds
+	FilePath string
 }
 
 // ListWithFilesByParentID returns the parent's extras that have at least one
@@ -263,7 +264,7 @@ func (r *ExtraRepository) ListWithFilesByParentIDs(ctx context.Context, parentID
 		SELECT DISTINCT ON (e.content_id)
 			e.content_id, e.parent_id, e.kind, e.title, e.sort_order,
 			e.still_path, e.still_thumbhash,
-			f.id, COALESCE(f.duration, 0)
+			f.id, COALESCE(f.duration, 0), f.file_path
 		FROM media_extras e
 		JOIN media_files f ON f.extra_id = e.content_id AND f.missing_since IS NULL
 		WHERE e.parent_id = ANY($1)
@@ -278,7 +279,7 @@ func (r *ExtraRepository) ListWithFilesByParentIDs(ctx context.Context, parentID
 		var e ExtraWithFile
 		var kind string
 		if err := rows.Scan(&e.ContentID, &e.ParentID, &kind, &e.Title, &e.SortOrder,
-			&e.StillPath, &e.StillThumbhash, &e.FileID, &e.Duration); err != nil {
+			&e.StillPath, &e.StillThumbhash, &e.FileID, &e.Duration, &e.FilePath); err != nil {
 			return nil, fmt.Errorf("scan media extra: %w", err)
 		}
 		e.Kind = models.ExtraKind(kind)

@@ -54,6 +54,7 @@ function extract(item: OverlaySourceItem): OverlayData {
     edition: summary?.edition,
     multi_audio: summary?.multi_audio,
     multi_sub: summary?.multi_sub,
+    disc_count: summary?.disc_count,
     rating_imdb: item.rating_imdb,
     rating_tmdb: item.rating_tmdb,
     rating_rt_critic: item.rating_rt_critic,

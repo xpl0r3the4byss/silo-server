@@ -21,7 +21,26 @@ func BuildSummary(files []*models.MediaFile) *Summary {
 	if best == nil {
 		return nil
 	}
-	return summarize(best, detectMultiSub(best))
+	summary := summarize(best, detectMultiSub(best))
+	discs := map[string]struct{}{}
+	for _, file := range files {
+		if file != nil && file.PresentationKind == naming.PresentationDisc {
+			discs[file.PresentationGroupKey] = struct{}{}
+		}
+	}
+	return withDiscCount(summary, len(discs))
+}
+
+// withDiscCount adds the size of a disc set. One disc is no set.
+func withDiscCount(summary *Summary, discs int) *Summary {
+	if discs < 2 {
+		return summary
+	}
+	if summary == nil {
+		summary = &Summary{}
+	}
+	summary.DiscCount = discs
+	return summary
 }
 
 // StoredFile is one file's overlay inputs as stored in media_files. Its track
@@ -39,6 +58,7 @@ type StoredFile struct {
 	VideoTracks   []byte // video_tracks JSON
 	AudioTracks   []byte // audio_tracks JSON
 	HasSubtitles  bool   // any embedded or external subtitle track
+	DiscCount     int    // numbered disc images of the card's item
 }
 
 // storedVideoTrack and storedAudioTrack hold the track fields this package
@@ -106,7 +126,7 @@ func BuildStoredSummary(stored *StoredFile) (*Summary, error) {
 			}
 		}
 	}
-	return summarize(&file, stored.HasSubtitles), nil
+	return withDiscCount(summarize(&file, stored.HasSubtitles), stored.DiscCount), nil
 }
 
 func summarize(best *models.MediaFile, multiSub bool) *Summary {

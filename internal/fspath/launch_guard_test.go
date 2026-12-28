@@ -21,6 +21,7 @@ import (
 // input would let FFmpeg open whatever the source's bytes name. Keyed by
 // file and enclosing function.
 var launchesOutsideFspath = map[string]string{
+	"internal/discimage/disctest/dvd.go:Run":                                                 "the tools that author a test disc",
 	"internal/backup/tools.go:toolVersion":                                                   "pg_dump/pg_restore --version",
 	"internal/backup/dump.go:dump":                                                           "pg_dump and pg_restore of the database",
 	"internal/backup/dump.go:listTOC":                                                        "pg_restore --list of a dump",

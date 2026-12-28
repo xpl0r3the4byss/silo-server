@@ -285,6 +285,9 @@ func (r *Resolver) resolveVanished(ctx context.Context, path, trigger string, fi
 	if scanner.HiddenFile(cleanPath) {
 		return nil, hiddenFileError()
 	}
+	if isLibraryDiscImage(cleanPath, folder.Type) {
+		return &Target{Folder: folder, Mode: ModeSubtree, Path: cleanPath, Trigger: trigger}, nil
+	}
 	if supportsLibraryMediaFile(cleanPath, folder.Type) {
 		mode, targetPath, err := mediaFileTarget(cleanPath, matchedRoot, folder.Type)
 		if err != nil {
@@ -632,6 +635,9 @@ func ClassifyLibraryPath(targetPath, matchedRoot, folderType string) (string, er
 	if scanner.HiddenFile(targetPath) {
 		return "", hiddenFileError()
 	}
+	if isLibraryDiscImage(targetPath, folderType) {
+		return ModeSubtree, nil
+	}
 	if !supportsLibraryMediaFile(targetPath, folderType) {
 		return "", &RequestError{Status: http.StatusBadRequest, Code: codeBadRequest, Message: msgUnsupportedExt, Reason: ReasonUnsupportedExtension}
 	}
@@ -643,6 +649,12 @@ func ClassifyLibraryPath(targetPath, matchedRoot, folderType string) (string, er
 // path the library's ignore files exclude, so it shares that reason.
 func hiddenFileError() *RequestError {
 	return &RequestError{Status: http.StatusBadRequest, Code: codeBadRequest, Message: "Hidden files are not scanned", Reason: ReasonPathIgnored}
+}
+
+// isLibraryDiscImage reports whether path is a disc image the library
+// catalogs. An image is scanned like a folder that holds its titles.
+func isLibraryDiscImage(path, folderType string) bool {
+	return librarykind.IsMovie(folderType) && scanner.IsDiscImage(path)
 }
 
 func supportsLibraryMediaFile(path, folderType string) bool {

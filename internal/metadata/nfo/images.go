@@ -411,6 +411,9 @@ var sharedListings = struct {
 // listDirectory returns dir's entries keyed by lower-cased name, each key's
 // entries sorted so the choice among case variants is stable.
 func listDirectory(dir string) (map[string][]string, error) {
+	if fspath.InDiscImage(dir) {
+		return nil, nil
+	}
 	info, err := fspath.Stat(dir)
 	if err != nil {
 		return nil, err

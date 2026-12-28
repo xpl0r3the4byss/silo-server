@@ -1,3 +1,4 @@
+import { isDiscMenuHref, markDiscTitleEnded } from "@/pages/discMenu/discMenuSession";
 import { usePartyPlaybackGuard } from "@/pages/watchtogether/hooks/usePartyPlaybackGuard";
 import {
   LiveRoomContext,
@@ -1120,6 +1121,7 @@ function WatchPlaybackHostContent() {
   const handleEnded = useCallback(
     (exitState?: PlaybackExitState) => {
       if (!requestKeyValue) return;
+      markDiscTitleEnded(activeRequest?.returnHref);
       if (activeRequest?.roomId && activeRequest.roomToken) {
         stopPlayback();
         const roomReturn = buildRoomReturnNavigation(activeRequest);
@@ -1189,14 +1191,16 @@ function WatchPlaybackHostContent() {
         if (activeRequest) {
           stopPlayback();
           const ownerId = isExtra ? activeItem?.series_id : undefined;
+          // A title started from a disc's menu returns to the disc.
+          const fromDisc = isDiscMenuHref(activeRequest.returnHref);
           navigate(
-            isExtra
+            isExtra || fromDisc
               ? (activeRequest.returnHref ??
                   buildWatchItemHref(
                     ownerId ? { ...activeRequest, contentId: ownerId } : activeRequest,
                   ))
               : buildWatchItemHref(activeRequest),
-            { up: true },
+            { up: true, replace: fromDisc },
           );
         }
         return;

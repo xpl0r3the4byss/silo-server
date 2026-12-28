@@ -32,6 +32,7 @@ export type OverlayId =
   | "edition"
   | "multi_audio"
   | "multi_sub"
+  | "disc_count"
   // ratings
   | "rating_imdb"
   | "rating_tmdb"
@@ -118,6 +119,7 @@ export interface OverlayData {
   edition?: string;
   multi_audio?: boolean;
   multi_sub?: boolean;
+  disc_count?: number;
   // ratings / metadata (from MediaItem)
   rating_imdb?: number | null;
   rating_tmdb?: number | null;

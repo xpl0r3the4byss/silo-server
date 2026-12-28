@@ -115,6 +115,7 @@ const AdminDownloadPreparationsRefresh = lazy(
 );
 const SettingsLayout = lazyWithExtraMessages(() => import("@/pages/SettingsLayout"));
 const SignedInSessions = lazyWithExtraMessages(() => import("@/pages/settings/SignedInSessions"));
+const DiscMenuPage = lazy(() => import("@/pages/discMenu/DiscMenuPage"));
 const Login = lazy(() => import("@/pages/Login"));
 const OAuthComplete = lazy(() => import("@/pages/OAuthComplete"));
 const ActivateDevice = lazy(() => import("@/pages/ActivateDevice"));
@@ -691,6 +692,14 @@ function AppRoutes() {
                   element={
                     <RequireProfile>
                       <WatchRoute />
+                    </RequireProfile>
+                  }
+                />
+                <Route
+                  path="/disc/:fileId"
+                  element={
+                    <RequireProfile>
+                      <DiscMenuPage />
                     </RequireProfile>
                   }
                 />

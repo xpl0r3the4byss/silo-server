@@ -79,7 +79,7 @@ func CleanupOrphanedTranscodeDirs(root string, activeSessionIDs map[string]struc
 		}
 
 		// Subtitle and live segment caches manage their own eviction.
-		if entry.Name() == subtitleCacheDirName || LiveScratchContainer(root, entry.Name()) {
+		if entry.Name() == subtitleCacheDirName || entry.Name() == DiscMenuCacheDirName || LiveScratchContainer(root, entry.Name()) {
 			continue
 		}
 

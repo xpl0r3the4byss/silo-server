@@ -342,6 +342,7 @@ export default function MovieContent({
               }
               onShowMediaInfo={item.versions.length > 0 ? () => openMediaInfo() : undefined}
               versions={item.versions}
+              discs={item.discs}
               playbackVariants={item.playback_variants}
               selectedVersion={selectedVersion}
               restartVersion={restartVersion}

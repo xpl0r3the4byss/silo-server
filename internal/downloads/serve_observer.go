@@ -3,6 +3,8 @@ package downloads
 import (
 	"context"
 	"os"
+
+	"github.com/Silo-Server/silo-server/internal/fspath"
 )
 
 type (
@@ -33,18 +35,18 @@ func notifyServeAuthorized(ctx context.Context, target FileTarget) {
 // WithServeEntityTag makes local file serving send tag(file, info) as the
 // response ETag, computed from the descriptor it serves. Without it no ETag
 // is sent. An error from tag is logged and the file is served without an ETag.
-func WithServeEntityTag(ctx context.Context, tag func(*os.File, os.FileInfo) (string, error)) context.Context {
+func WithServeEntityTag(ctx context.Context, tag func(fspath.Reader, os.FileInfo) (string, error)) context.Context {
 	if ctx == nil || tag == nil {
 		return ctx
 	}
 	return context.WithValue(ctx, serveEntityTagContextKey{}, tag)
 }
 
-func serveEntityTag(ctx context.Context, file *os.File, info os.FileInfo) (string, error) {
+func serveEntityTag(ctx context.Context, file fspath.Reader, info os.FileInfo) (string, error) {
 	if ctx == nil {
 		return "", nil
 	}
-	tag, _ := ctx.Value(serveEntityTagContextKey{}).(func(*os.File, os.FileInfo) (string, error))
+	tag, _ := ctx.Value(serveEntityTagContextKey{}).(func(fspath.Reader, os.FileInfo) (string, error))
 	if tag == nil {
 		return "", nil
 	}

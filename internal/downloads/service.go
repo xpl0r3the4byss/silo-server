@@ -1785,10 +1785,28 @@ func (s *Service) proxyDeliveryAllowed(cfg config.DownloadConfig) bool {
 	return s.bandwidth.Shared()
 }
 
+// openDownload opens the file at path, which may be a title in a disc image.
+func openDownload(ctx context.Context, path string) (fspath.Reader, io.ReadSeeker, error) {
+	if !fspath.IsDiscTitle(path) {
+		f, err := fspath.Open(path)
+		return f, f, err
+	}
+	f, err := fspath.OpenReader(ctx, path)
+	if err != nil {
+		return nil, nil, err
+	}
+	stat, err := f.Stat()
+	if err != nil {
+		_ = f.Close()
+		return nil, nil, err
+	}
+	return f, io.NewSectionReader(f, 0, stat.Size()), nil
+}
+
 // serveLocalFile serves the file at path, saved as name (the file's own name
 // when name is empty).
 func (s *Service) serveLocalFile(ctx context.Context, w http.ResponseWriter, r *http.Request, path, name string, userID int) error {
-	f, err := fspath.Open(path)
+	f, content, err := openDownload(ctx, path)
 	if err != nil {
 		if os.IsNotExist(err) {
 			return catalog.ErrItemNotFound
@@ -1823,9 +1841,9 @@ func (s *Service) serveLocalFile(ctx context.Context, w http.ResponseWriter, r *
 		w.Header().Set("ETag", etag)
 	}
 
-	var reader io.ReadSeeker = f
+	reader := content
 	if s.bandwidth != nil {
-		reader = s.bandwidth.ThrottledReader(ctx, f, userID)
+		reader = s.bandwidth.ThrottledReader(ctx, content, userID)
 	}
 
 	observed := &observedDownloadReader{ReadSeeker: reader}

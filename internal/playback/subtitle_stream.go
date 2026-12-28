@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Silo-Server/silo-server/internal/discimage"
 	"github.com/Silo-Server/silo-server/internal/embeddedsub"
 	"github.com/Silo-Server/silo-server/internal/fspath"
 )
@@ -96,6 +97,12 @@ type StreamExtractOpts struct {
 	Writer io.Writer
 }
 
+// isDiscSubtitle reports whether opts names a subtitle track of a DVD image,
+// which is read from the disc instead of with FFmpeg.
+func isDiscSubtitle(opts StreamExtractOpts) bool {
+	return opts.Embedded != nil && opts.Embedded.IndexOnly && !opts.InputIsExtractedSup && fspath.IsDiscTitle(opts.InputPath)
+}
+
 // StreamExtractSubtitle runs ffmpeg to extract a single subtitle track,
 // seeked to SeekSeconds, and pipes its stdout to opts.Writer. The process
 // exits when ffmpeg finishes; the function returns nil on clean exit or
@@ -117,7 +124,9 @@ func StreamExtractSubtitle(ctx context.Context, opts StreamExtractOpts) error {
 		}
 	} else if opts.InputPath == "" {
 		return errors.New("StreamExtractSubtitle: InputPath is required")
-	} else if opts.Embedded != nil && opts.Embedded.IndexOnly {
+	} else if isDiscSubtitle(opts) {
+		return discimage.WriteSubtitles(ctx, opts.Writer, fspath.Decode(opts.InputPath), opts.TrackIndex)
+	} else if opts.Embedded != nil && opts.Embedded.IndexOnly && !opts.InputIsExtractedSup {
 		// Every fallback to demuxing the source ends here.
 		return fmt.Errorf("StreamExtractSubtitle: %w", ErrSubtitleIndexOnly)
 	}

@@ -53,7 +53,7 @@ var unsupportedVideoExtensions = map[string]string{
 	// menu VOBs. Cataloging VOBs one by one would turn every part and menu
 	// into its own item.
 	".vob": "DVD VOB files are not cataloged; remux the DVD title to a single file",
-	".iso": "disc images are not cataloged; remux the disc title to a single file",
+	".iso": "disc images are cataloged in movie libraries only; remux the disc titles to single files",
 	// RealMedia seeks poorly and its codecs need a full transcode for every
 	// client.
 	".rm":   "RealMedia files are not cataloged",

@@ -19,6 +19,7 @@ import (
 	"github.com/Silo-Server/silo-server/internal/access"
 	"github.com/Silo-Server/silo-server/internal/artworkkey"
 	"github.com/Silo-Server/silo-server/internal/ctxerr"
+	"github.com/Silo-Server/silo-server/internal/discimage"
 	"github.com/Silo-Server/silo-server/internal/fspath"
 	"github.com/Silo-Server/silo-server/internal/imagesize"
 	"github.com/Silo-Server/silo-server/internal/lang"
@@ -364,6 +365,9 @@ type ItemDetail struct {
 	// Local extras (scanner-discovered trailers, featurettes, deleted
 	// scenes, ...) playable via their own content_id through /watch.
 	Extras []ItemExtraInfo `json:"extras,omitempty"`
+	// Discs are the numbered disc images to choose from, in order. Only the v2
+	// view carries them.
+	Discs []Disc `json:"-"`
 
 	// Root folder paths for series items (admin-only).
 	FolderPaths []string `json:"folder_paths,omitempty"`
@@ -442,6 +446,8 @@ type ItemExtraInfo struct {
 	StillPath      string `json:"-"`
 	StillURL       string `json:"-"`
 	StillThumbhash string `json:"-"`
+	// FilePath is the extra's video. No view carries it.
+	FilePath string `json:"-"`
 }
 
 type AudiobookDetailExtension struct {
@@ -623,6 +629,9 @@ type FileVersion struct {
 	Unreadable bool `json:"-"`
 	// LibraryID is the library the file is in. No view carries it.
 	LibraryID int `json:"-"`
+	// DiscMenu reports that the file is the main title of a disc image whose
+	// menus can be shown. Only the v2 views carry it.
+	DiscMenu bool `json:"-"`
 }
 
 // SetMarkers refreshes the marker projection without rebuilding file metadata.
@@ -2506,6 +2515,7 @@ func (s *DetailService) fetchItemExtras(ctx context.Context, contentID string, f
 			DurationSeconds: e.Duration,
 			FileID:          e.FileID,
 			StillPath:       e.StillPath,
+			FilePath:        e.FilePath,
 			StillURL:        stillURLs[e.StillPath],
 		}
 		if info.StillURL != "" {
@@ -2672,6 +2682,7 @@ func (s *DetailService) buildMediaItemDetail(ctx context.Context, item *models.M
 		detail.Videos = s.fetchItemVideos(ctx, contentID, pf)
 		detail.RatingSources = s.fetchItemRatingSources(ctx, contentID, pf)
 		detail.Extras = s.fetchItemExtras(ctx, contentID, filter, pf)
+		detail.Discs = buildDiscs(detail.Versions, detail.Extras)
 	}
 
 	if item.Type == detailTypeAudiobook {
@@ -4730,6 +4741,7 @@ func (s *DetailService) buildPlaybackInfoWithOptions(
 			LibraryID:                f.MediaFolderID,
 			FileName:                 fspath.Display(filepath.Base(f.FilePath)),
 			FilePath:                 f.FilePath,
+			DiscMenu:                 discimage.HasMenu(f.FilePath),
 			Resolution:               f.Resolution,
 			CodecVideo:               f.CodecVideo,
 			CodecAudio:               f.CodecAudio,

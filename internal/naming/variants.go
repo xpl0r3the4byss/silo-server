@@ -129,7 +129,7 @@ func ParseVariantHints(filePath string, libraryType string, libraryRoots ...stri
 }
 
 func parseVariantHints(filePath string, libraryType string, libraryRoots ...string) *VariantHints {
-	cleanPath := filepath.ToSlash(filepath.Clean(filePath))
+	cleanPath := outsideDiscImage(filepath.ToSlash(filepath.Clean(filePath)))
 	if cleanPath == "" {
 		return &VariantHints{}
 	}
@@ -217,6 +217,19 @@ func parseVariantHints(filePath string, libraryType string, libraryRoots ...stri
 		return hints
 	}
 
+	if disc, ok := ParseDiscName(filePath); ok {
+		hints.PresentationKind = PresentationDisc
+		hints.PresentationGroupKey = disc.groupKey()
+		if key := normalizeEditionKey(disc.Label); key != "" && hints.EditionSource != "plex_tag_file" {
+			hints.EditionRaw = disc.Label
+			if hints.EditionSource != "heuristic_file" { // a known cut keeps its key
+				hints.EditionKey = key
+			}
+			hints.EditionSource = "disc_label"
+			hints.EditionConfidence = floatPtr(1.0)
+		}
+		return hints
+	}
 	if !mayHavePresentationPart(baseNoExt) {
 		return hints
 	}

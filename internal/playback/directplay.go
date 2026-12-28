@@ -1,6 +1,7 @@
 package playback
 
 import (
+	"context"
 	"crypto/sha256"
 	"errors"
 	"fmt"
@@ -101,6 +102,29 @@ type DirectPlayOptions struct {
 	Abort <-chan struct{}
 }
 
+// openDirectPlay opens a media file, or a title of a disc image, and returns
+// it with the seekable content to serve.
+func openDirectPlay(ctx context.Context, filePath string) (fspath.Reader, io.ReadSeeker, error) {
+	if !fspath.IsDiscTitle(filePath) {
+		f, err := fspath.Open(filePath)
+		if err != nil {
+			return nil, nil, err
+		}
+		// Served as the file itself, so the kernel can send it.
+		return f, f, nil
+	}
+	f, err := fspath.OpenReader(ctx, filePath)
+	if err != nil {
+		return nil, nil, err
+	}
+	info, err := f.Stat()
+	if err != nil {
+		_ = f.Close()
+		return nil, nil, err
+	}
+	return f, io.NewSectionReader(f, 0, info.Size()), nil
+}
+
 // ServeDirectPlay serves a media file with HTTP byte-range support.
 // Uses http.ServeContent for proper range handling, which supports
 // Range requests, conditional requests (including If-Match, If-Range, and
@@ -116,7 +140,7 @@ func ServeDirectPlayWithOptions(w http.ResponseWriter, r *http.Request, filePath
 	// WriteTimeout; roll the write deadline with progress instead.
 	streamWriter := httpstream.NewRollingDeadlineWriter(w)
 	w = streamWriter
-	f, err := fspath.Open(filePath)
+	f, content, err := openDirectPlay(r.Context(), filePath)
 	if err != nil {
 		if os.IsNotExist(err) {
 			http.Error(w, "file not found", http.StatusNotFound)
@@ -166,7 +190,7 @@ func ServeDirectPlayWithOptions(w http.ResponseWriter, r *http.Request, filePath
 	// Also on a panic out of ServeContent: the abort must not reach a
 	// connection this response has left.
 	defer stopAbort()
-	http.ServeContent(w, r, stat.Name(), stat.ModTime(), f)
+	http.ServeContent(w, r, stat.Name(), stat.ModTime(), content)
 	revoked := stopAbort()
 	outcome := streamWriter.Outcome(r.Context())
 	if revoked {

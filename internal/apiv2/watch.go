@@ -100,6 +100,7 @@ type WatchFileVersion struct {
 	Preview                  *WatchMarker         `json:"preview,omitempty"`
 	MarkerSegments           []MarkerOccurrence   `json:"marker_segments" doc:"All effective marker occurrences for this file in source-time order; empty, never null"`
 	TrickplayAvailable       bool                 `json:"trickplay_available" doc:"Whether seek-bar previews are published for this file; read them with getWatchTrickplay"`
+	DiscMenu                 bool                 `json:"disc_menu,omitempty" doc:"The file is a DVD image with menus; see stepPlaybackDiscMenu"`
 }
 
 // WatchVideoTrack is one video stream of a file as the scanner probed it.
@@ -561,6 +562,7 @@ func watchVersionOf(v catalogpkg.FileVersion) WatchFileVersion {
 		Preview:                  watchMarkerOf(v.Preview),
 		MarkerSegments:           markerOccurrences(v.EffectiveMarkerSegments(), v.MarkerPreviews),
 		TrickplayAvailable:       v.Trickplay != nil,
+		DiscMenu:                 v.DiscMenu,
 	}
 	for _, t := range v.VideoTracks {
 		out.VideoTracks = append(out.VideoTracks, watchVideoTrackOf(t))

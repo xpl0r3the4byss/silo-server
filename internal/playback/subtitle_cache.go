@@ -71,6 +71,9 @@ const (
 	subtitleFormatASS    = "ass"
 	subtitleMuxerWebVTT  = "webvtt"
 	subtitleCacheDirName = "subtitle-cache"
+	// DiscMenuCacheDirName is where the playback handlers keep the converted
+	// clips of disc menus, also beneath the transcode directory.
+	DiscMenuCacheDirName = "disc-menu-cache"
 	// defaultSubtitleCacheMaxBytes caps the cache at 2 GiB — PGS tracks run
 	// 15-80 MB, so this holds a few dozen tracks.
 	// TODO: expose as a config knob following the download.artifact_max_bytes
@@ -347,6 +350,15 @@ func (c *SubtitleCache) serveWindowedSUP(w http.ResponseWriter, r *http.Request,
 	w.Header().Set("Content-Type", "application/octet-stream")
 	w.Header().Set("Cache-Control", "no-store")
 	cachedPath, _, cached := c.cachedEntryPath(opts.InputPath, opts.TrackIndex)
+	if !cached && isDiscSubtitle(opts) {
+		// A disc has no index to find a window's pictures by.
+		if err := c.streamFullTrack(r.Context(), io.Discard, opts, subtitleFormatSUP, c.sourced(extract)); err != nil {
+			return err
+		}
+		if cachedPath, _, cached = c.cachedEntryPath(opts.InputPath, opts.TrackIndex); !cached {
+			return c.streamFullTrack(r.Context(), w, opts, subtitleFormatSUP, c.sourced(extract))
+		}
+	}
 	warm := c.readSourced(extract, false)
 	// A window open to the end is most of the track: the cached .sup answers
 	// it at once, where the source would be read whole first.

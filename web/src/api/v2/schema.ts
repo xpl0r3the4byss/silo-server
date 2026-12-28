@@ -14938,6 +14938,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v2/playback/disc-menu": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Run the menus of a DVD image one step. The disc's own programs decide what each button does and what is shown next. The server keeps nothing between steps. */
+    post: operations["stepPlaybackDiscMenu"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v2/playback/disc-menu/{file_id}/clips/{clip_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The video of a disc menu's clip as an MP4 file with H.264 and AAC. */
+    get: operations["getPlaybackDiscMenuClip"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v2/playback/remote/operations": {
     parameters: {
       query?: never;
@@ -36688,6 +36722,40 @@ export interface components {
        */
       title_count: number;
     };
+    CatalogDisc: {
+      /** @description The disc has menus; see stepPlaybackDiscMenu */
+      disc_menu?: boolean;
+      /**
+       * Format: int64
+       * @description Length of the disc's main title
+       */
+      duration_seconds?: number;
+      /**
+       * Format: int64
+       * @description Other titles on the disc
+       */
+      extra_count?: number;
+      /**
+       * @description Opaque identifier
+       * @example 120
+       */
+      file_id: string;
+      /**
+       * @description What the disc is called besides its number
+       * @example Theatrical Cut
+       */
+      label?: string;
+      /**
+       * Format: int64
+       * @example 2
+       */
+      number: number;
+      /**
+       * Format: int64
+       * @description The season the disc's name gives
+       */
+      season_number?: number;
+    };
     CatalogEffectiveSort: {
       /** @example title */
       field: string;
@@ -37063,6 +37131,8 @@ export interface components {
        * @description Presigned, short-lived. Transparent disc art. Movies only
        */
       disc_url?: string;
+      /** @description The numbered disc images to choose from, in order, when there are two or more */
+      discs?: components["schemas"]["CatalogDisc"][];
       /**
        * Format: double
        * @description The length position_seconds is measured against, in seconds, as the progress record holds it. Present with position_seconds; a card draws its progress bar and time left from the pair
@@ -37300,6 +37370,12 @@ export interface components {
       audio_channels?: string;
       /** @example MKV */
       container?: string;
+      /**
+       * Format: int64
+       * @description How many discs a set of numbered disc images has; absent below two
+       * @example 2
+       */
+      disc_count?: number;
       /** @example Director's Cut */
       edition?: string;
       /** @example Dolby Vision */
@@ -39773,6 +39849,120 @@ export interface components {
        */
       file_id: string;
     };
+    DiscMenu: {
+      clip?: components["schemas"]["DiscMenuClip"];
+      /** @description Opaque; send it with the next step */
+      state: string;
+      title?: components["schemas"]["DiscMenuTitle"];
+    };
+    DiscMenuBody: {
+      /**
+       * @description start inserts the disc. finished says the clip or title has played to its end, and a clip's hold is over. press activates a button. menu is the remote's menu key. back returns to the menu of back_to and keeps the audio and subtitles chosen since.
+       * @enum {string}
+       */
+      action: "start" | "finished" | "press" | "menu" | "back";
+      /** @description With back: the state that came with the menu to return to */
+      back_to?: string;
+      /**
+       * Format: int64
+       * @description With press: the button, from 1. With finished: the highlighted button, which some discs remember.
+       */
+      button?: number;
+      /**
+       * @description Any file of the disc: a version with disc_menu
+       * @example 1
+       */
+      file_id: string;
+      /**
+       * Format: double
+       * @description With menu: where the title was, in seconds, for the disc's own resume button
+       */
+      position?: number;
+      /** @description The state of the last answer; required for every action but start */
+      state?: string;
+    };
+    DiscMenuButton: {
+      /** @description The button is pressed as soon as it is highlighted */
+      auto: boolean;
+      /** Format: int64 */
+      down: number;
+      /** Format: int64 */
+      height: number;
+      /** Format: int64 */
+      left: number;
+      /** @description PNG data URL to draw on the button while it is pressed */
+      pressed_image: string;
+      /** Format: int64 */
+      right: number;
+      /** @description PNG data URL to draw on the button while it is highlighted */
+      selected_image: string;
+      /**
+       * Format: int64
+       * @description The button the up arrow leads to, from 1; 0 for none
+       */
+      up: number;
+      /** Format: int64 */
+      width: number;
+      /** Format: int64 */
+      x: number;
+      /** Format: int64 */
+      y: number;
+    };
+    DiscMenuClip: {
+      /**
+       * Format: double
+       * @description Shape to show the picture in; its pixels are not square
+       */
+      aspect_ratio: number;
+      buttons: components["schemas"]["DiscMenuButton"][];
+      /**
+       * Format: double
+       * @description When the buttons appear, in seconds from the clip's start
+       */
+      buttons_from: number;
+      /** Format: int64 */
+      height: number;
+      /**
+       * Format: int64
+       * @description How long the last picture stays when the clip ends, before finished is sent; -1 until a button is pressed
+       */
+      hold_seconds: number;
+      /** @description Names the clip on this disc for getPlaybackDiscMenuClip. A menu that loops answers with the same id, so its video need not be loaded again. */
+      id: string;
+      /**
+       * Format: int64
+       * @description The button highlighted first, from 1
+       */
+      selected: number;
+      /**
+       * Format: int64
+       * @description Size of the picture the buttons are placed on
+       */
+      width: number;
+    };
+    DiscMenuTitle: {
+      /**
+       * Format: int64
+       * @description The audio track chosen in the disc's settings menu
+       */
+      audio_track_index?: number;
+      /** @description The movie or extra the file belongs to */
+      content_id: string;
+      /**
+       * @description Opaque identifier
+       * @example 1
+       */
+      file_id: string;
+      /** @description The disc starts the title as a whole, not at a chapter picked in a scene menu: play from where the viewer left it, if they did */
+      resume: boolean;
+      /** Format: double */
+      start_seconds: number;
+      /**
+       * Format: int64
+       * @description The index, in the file's subtitle_tracks, of the track chosen in the disc's settings menu; -1 for off
+       */
+      subtitle_track_index?: number;
+    };
     DiscoverBrand: {
       /** @example Marvel Studios */
       display_name: string;
@@ -41091,6 +41281,8 @@ export interface components {
       /** @example mkv */
       container: string;
       credits?: components["schemas"]["Marker"];
+      /** @description The file is a DVD image with menus; see stepPlaybackDiscMenu */
+      disc_menu?: boolean;
       /**
        * Format: int64
        * @description Seconds
@@ -52772,6 +52964,8 @@ export interface components {
       /** @example mkv */
       container: string;
       credits?: components["schemas"]["WatchMarker"];
+      /** @description The file is a DVD image with menus; see stepPlaybackDiscMenu */
+      disc_menu?: boolean;
       /**
        * Format: int64
        * @example 10200
@@ -186768,6 +186962,235 @@ export interface operations {
       };
       /** @description Not Acceptable */
       406: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  stepPlaybackDiscMenu: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description The household profile acting for this request; it must belong to the authenticated account. */
+        "X-Profile-Id": string;
+        /** @description Verification proof for a PIN-locked profile, issued by POST /api/v2/profiles/{id}/verify-pin; required only when the declared profile is locked */
+        "X-Profile-Token"?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DiscMenuBody"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          "Cache-Control"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DiscMenu"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Not Acceptable */
+      406: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Request Timeout */
+      408: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Request Entity Too Large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unsupported Media Type */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+    };
+  };
+  getPlaybackDiscMenuClip: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description The household profile acting for this request; it must belong to the authenticated account. */
+        "X-Profile-Id": string;
+        /** @description Verification proof for a PIN-locked profile, issued by POST /api/v2/profiles/{id}/verify-pin; required only when the declared profile is locked */
+        "X-Profile-Token"?: string;
+      };
+      path: {
+        clip_id: string;
+        file_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The clip */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "video/mp4": string;
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      /** @description Not Found */
+      404: {
         headers: {
           [name: string]: unknown;
         };

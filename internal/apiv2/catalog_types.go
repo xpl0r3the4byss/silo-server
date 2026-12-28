@@ -110,6 +110,7 @@ type CatalogItemOverlay struct {
 	Edition       string `json:"edition,omitempty" example:"Director's Cut"`
 	MultiAudio    bool   `json:"multi_audio,omitempty" doc:"Two or more audio languages"`
 	MultiSub      bool   `json:"multi_sub,omitempty" doc:"At least one subtitle track"`
+	DiscCount     int    `json:"disc_count,omitempty" doc:"How many discs a set of numbered disc images has; absent below two" example:"2"`
 }
 
 // CatalogItemCustomOverlay is one server-defined custom overlay match carried
@@ -175,7 +176,7 @@ func catalogOverlayOf(o *models.OverlaySummary) *CatalogItemOverlay {
 		return nil
 	}
 	return &CatalogItemOverlay{Resolution: o.Resolution, HDR: o.HDR, Audio: o.Audio, AudioChannels: o.AudioChannels, VideoCodec: o.VideoCodec,
-		Container: o.Container, AspectRatio: o.AspectRatio, ReleaseType: o.ReleaseType, Edition: o.Edition, MultiAudio: o.MultiAudio, MultiSub: o.MultiSub}
+		Container: o.Container, AspectRatio: o.AspectRatio, ReleaseType: o.ReleaseType, Edition: o.Edition, MultiAudio: o.MultiAudio, MultiSub: o.MultiSub, DiscCount: o.DiscCount}
 }
 
 func catalogUserStateOf(s *handlers.ItemUserStateView) *CatalogItemUserState {

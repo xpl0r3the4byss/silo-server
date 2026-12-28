@@ -268,7 +268,7 @@ func anyMediaPresent(dir string, files []string) error {
 		}
 		if err == nil {
 			// A folder that can't be reached answers for every file in it.
-			if _, dirErr := fspath.Stat(dir); dirErr != nil {
+			if _, dirErr := fspath.Stat(dir); dirErr != nil && !fspath.InDiscImage(dir) {
 				return unavailable(dir, dirErr)
 			}
 		}
@@ -419,6 +419,9 @@ func (l *sidecarLookup) names(dir, name string) ([]string, error) {
 // but not list gives a nil listing, so the exact candidate names are still
 // tried.
 func (p *Provider) listDir(dir string) (*dirListing, error) {
+	if fspath.InDiscImage(dir) {
+		return &dirListing{}, nil
+	}
 	info, err := fspath.Stat(dir)
 	if err != nil {
 		return nil, unavailable(dir, err)

@@ -86,6 +86,14 @@ func (p *candidatePlannerV3) videoFacts() *PlannerResultV3 {
 	f.remuxSubtitleOK = f.remuxSubtitle.Terminal == nil && !f.remuxSubtitle.RequiresBurn
 	f.hlsSubtitleOK = f.hlsSubtitle.Terminal == nil && !f.hlsSubtitle.RequiresBurn
 	f.quality = ResolveQualityPolicyV3(request, source)
+	if f.originalSubtitleOK && f.remuxSubtitle.Terminal != nil && f.hlsSubtitle.Terminal != nil && request.BandwidthEstimateKbps != nil {
+		// Only the original can show the selected subtitles (a disc's are not
+		// in a form FFmpeg can burn in). An estimate is a guess, so it does
+		// not turn a file the client can play into a refusal.
+		request.BandwidthEstimateKbps = nil
+		p.input.Request.BandwidthEstimateKbps = nil
+		f.quality = ResolveQualityPolicyV3(request, source)
+	}
 	if p.capRequiresEncode {
 		// The quality resolver sizes from the video track rate, which can
 		// undercount the total a source-preserving route sends.

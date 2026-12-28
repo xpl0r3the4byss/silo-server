@@ -59,8 +59,12 @@ const (
 //
 // A failed read, including a short one, returns an error and no tag, and
 // nothing is cached; the caller logs the error and serves without a tag.
-func DirectPlayEntityTag(file *os.File, info os.FileInfo) (string, error) {
+func DirectPlayEntityTag(source fspath.Reader, info os.FileInfo) (string, error) {
 	header := directPlayTagHeader(info)
+	file, ok := source.(*os.File)
+	if !ok { // a disc title, which has no revision of its own
+		return sampleDirectPlayTag(source, info.Size(), header)
+	}
 	revision, _, ok := fspath.FileRevision(file, info)
 	if !ok {
 		return sampleDirectPlayTag(file, info.Size(), header)
@@ -87,7 +91,7 @@ func directPlayTagHeader(info os.FileInfo) string {
 // sampleDirectPlayTag hashes header and the sampled bytes of file, a file of
 // size bytes. Reads use ReadAt, so the descriptor's offset stays where
 // http.ServeContent expects it.
-func sampleDirectPlayTag(file *os.File, size int64, header string) (string, error) {
+func sampleDirectPlayTag(file io.ReaderAt, size int64, header string) (string, error) {
 	digest := sha256.New()
 	_, _ = io.WriteString(digest, header)
 	for _, section := range directPlaySampleSections(size) {
@@ -116,7 +120,7 @@ func directPlaySampleSections(size int64) []sampleSection {
 
 // hashFileSection feeds n bytes of file from off into digest. A file that
 // ends early is an error, so a short read is never hashed as complete.
-func hashFileSection(digest hash.Hash, file *os.File, off, n int64) error {
+func hashFileSection(digest hash.Hash, file io.ReaderAt, off, n int64) error {
 	if _, err := io.CopyN(digest, io.NewSectionReader(file, off, n), n); err != nil {
 		return fmt.Errorf("read %d bytes at offset %d: %w", n, off, err)
 	}

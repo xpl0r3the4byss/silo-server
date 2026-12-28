@@ -1,6 +1,7 @@
 package scanner
 
 import (
+	"context"
 	"encoding/binary"
 	"fmt"
 
@@ -26,11 +27,11 @@ const (
 //
 // Files smaller than 128KB (65536 * 2) return an error.
 func ComputeOSHash(path string) (string, error) {
-	f, err := fspath.Open(path)
+	f, err := fspath.OpenReader(context.Background(), path)
 	if err != nil {
 		return "", fmt.Errorf("oshash: open %s: %w", path, err)
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 
 	fi, err := f.Stat()
 	if err != nil {

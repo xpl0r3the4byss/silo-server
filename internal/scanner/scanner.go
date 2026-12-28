@@ -462,6 +462,10 @@ func (m walkMode) collectWalkFile(ctx context.Context, path string, filePaths *[
 		*filePaths = append(*filePaths, path)
 		return
 	}
+	if m == walkModeMovie && IsDiscImage(path) {
+		*filePaths = append(*filePaths, discImageTitles(ctx, path)...)
+		return
+	}
 	if m != walkModeVideo && m != walkModeMovie {
 		return
 	}
@@ -1072,6 +1076,10 @@ func collectLogicalFilePathsAndSidecars(ctx context.Context, walkRoots []string,
 			continue
 		}
 		if ignored {
+			continue
+		}
+		if IsDiscImage(cleanRoot) {
+			mode.collectWalkFile(ctx, cleanRoot, &filePaths)
 			continue
 		}
 		if err := walkLogicalTree(ctx, cleanRoot, cleanRoot, mode, visitedPhysicalDirs, rules, &filePaths, &walkFailures, sidecars, fspath.ReadDirBatched); err != nil {

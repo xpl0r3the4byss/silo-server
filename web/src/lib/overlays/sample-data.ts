@@ -20,6 +20,7 @@ export const SAMPLE_MOVIE_DATA: OverlayData = {
   edition: "Extended",
   multi_audio: true,
   multi_sub: true,
+  disc_count: 2,
   rating_imdb: 8.7,
   rating_tmdb: 8.5,
   rating_rt_critic: 96,

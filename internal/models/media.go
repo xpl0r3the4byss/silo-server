@@ -193,6 +193,9 @@ type OverlaySummary struct {
 	Edition       string `json:"edition,omitempty"`
 	MultiAudio    bool   `json:"multi_audio,omitempty"` // ≥2 distinct audio languages
 	MultiSub      bool   `json:"multi_sub,omitempty"`   // ≥1 subtitle track (embedded or external)
+	// DiscCount is how many numbered disc images the item has, when more than
+	// one. The frozen v1 cards do not carry it.
+	DiscCount int `json:"-"`
 }
 
 // PrimaryDVProfile returns the Dolby Vision profile of the first video

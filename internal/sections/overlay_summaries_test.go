@@ -50,7 +50,8 @@ func overlayTestPool(t testing.TB) (*pgxpool.Pool, *overlayQueryTrace) {
    audio_tracks jsonb, hdr boolean NOT NULL DEFAULT false, video_tracks jsonb,
    codec_video text, audio_channels integer, container text,
    subtitle_tracks jsonb, external_subtitles jsonb, edition_key text, missing_since timestamptz,
-   multi_episode_start integer, multi_episode_end integer
+   multi_episode_start integer, multi_episode_end integer,
+   presentation_kind text, presentation_group_key text
   );
   CREATE INDEX ON media_files(content_id);
   CREATE INDEX ON media_files(episode_id) WHERE episode_id IS NOT NULL;`)
@@ -144,6 +145,38 @@ func TestOverlaySummariesRankingMatchesGo(t *testing.T) {
 			if !reflect.DeepEqual(got[id], want) {
 				t.Fatalf("%s: got %+v, want %+v", id, got[id], want)
 			}
+		}
+	}
+}
+
+func TestOverlaySummariesCountDiscs(t *testing.T) {
+	pool, _ := overlayTestPool(t)
+	seedOverlayFiles(t, pool,
+		&models.MediaFile{ID: 1, ContentID: "set", MediaFolderID: 1, Resolution: "480p"},
+		&models.MediaFile{ID: 2, ContentID: "set", MediaFolderID: 1, Resolution: "480p"},
+		&models.MediaFile{ID: 3, ContentID: "set", MediaFolderID: 2, Resolution: "1080p"},
+		&models.MediaFile{ID: 4, ContentID: "set", MediaFolderID: 2, Resolution: "480p"},
+		&models.MediaFile{ID: 5, ContentID: "single", MediaFolderID: 1, Resolution: "480p"},
+	)
+	// File 4 is a copy of disc 2.
+	if _, err := pool.Exec(t.Context(), `UPDATE media_files SET presentation_kind = 'disc',
+		presentation_group_key = CASE WHEN id IN (1, 5) THEN 'disc 1' ELSE 'disc 2' END WHERE id <> 3`); err != nil {
+		t.Fatal(err)
+	}
+	fetcher := &Fetcher{pool: pool}
+	for _, tc := range []struct {
+		name   string
+		filter catalog.AccessFilter
+		want   int
+	}{
+		{"everywhere", catalog.AccessFilter{}, 2},
+	} {
+		got, err := fetcher.ListOverlaySummaries(t.Context(), []string{"set", "single"}, tc.filter)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got["set"].DiscCount != tc.want || got["single"].DiscCount != 0 {
+			t.Errorf("%s: %d and %d discs, want %d and 0", tc.name, got["set"].DiscCount, got["single"].DiscCount, tc.want)
 		}
 	}
 }

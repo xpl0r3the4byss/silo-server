@@ -27,6 +27,9 @@ func Open(name string) (*os.File, error) {
 	if IsRelayed(name) {
 		return nil, relayedOpenError("open")
 	}
+	if IsDiscTitle(name) {
+		return nil, discTitleOpenError("open", name)
+	}
 	return os.Open(Decode(name))
 }
 
@@ -45,6 +48,9 @@ func OpenFile(name string, flag int, perm os.FileMode) (*os.File, error) {
 func Stat(name string) (os.FileInfo, error) {
 	if r := relayedSources(); r != nil && r.Owns(name) {
 		return r.Stat(context.Background(), name)
+	}
+	if IsDiscTitle(name) {
+		return statDiscTitle(name)
 	}
 	info, err := osStat(Decode(name))
 	return encodedInfo(info), err
@@ -131,6 +137,15 @@ func statOpen(name string) (os.FileInfo, error) {
 	if IsRelayed(name) {
 		return nil, relayedOpenError("open")
 	}
+	if IsDiscTitle(name) {
+		f, err := openDiscTitle(name)
+		if err != nil {
+			return nil, err
+		}
+		defer func() { _ = f.Close() }()
+		info, err := f.Stat()
+		return encodedInfo(info), err
+	}
 	// Read-only and non-blocking: a FIFO opens at once instead of waiting
 	// for a writer, and so does a device. Opening a regular file or a
 	// directory does not change, and nothing is read before the close.
@@ -196,6 +211,9 @@ func Lstat(name string) (os.FileInfo, error) {
 	if r := relayedSources(); r != nil && r.Owns(name) {
 		return r.Stat(context.Background(), name)
 	}
+	if IsDiscTitle(name) {
+		return statDiscTitle(name)
+	}
 	info, err := os.Lstat(Decode(name))
 	return encodedInfo(info), err
 }
@@ -206,6 +224,9 @@ func ReadFile(name string) ([]byte, error) { return os.ReadFile(Decode(name)) }
 // ReadDir is os.ReadDir for an encoded directory. Entry names are encoded, so
 // filepath.Join(name, entry.Name()) is an encoded path.
 func ReadDir(name string) ([]os.DirEntry, error) {
+	if InDiscImage(name) {
+		return nil, nil
+	}
 	entries, err := os.ReadDir(Decode(name))
 	encodeDirEntries(entries)
 	return entries, err
@@ -218,6 +239,9 @@ func ReadDir(name string) ([]os.DirEntry, error) {
 func ReadDirBatched(name string, batch int, beforeMore func() error) ([]os.DirEntry, error) {
 	if batch <= 0 || beforeMore == nil {
 		return nil, os.ErrInvalid
+	}
+	if InDiscImage(name) {
+		return nil, nil
 	}
 	// Require a directory at open time even if a walk's entry has changed.
 	dir, err := Open(name + string(os.PathSeparator))
@@ -260,6 +284,9 @@ func encodeDirEntries(entries []os.DirEntry) {
 // EvalSymlinks is filepath.EvalSymlinks for an encoded path and returns the
 // encoded result.
 func EvalSymlinks(path string) (string, error) {
+	if IsDiscTitle(path) {
+		return evalDiscTitleSymlinks(path)
+	}
 	resolved, err := filepath.EvalSymlinks(Decode(path))
 	if err != nil {
 		return "", err
@@ -335,6 +362,9 @@ func withoutProxy(env []string) []string {
 func FFConcatFileURL(path string) (string, error) {
 	if IsRelayed(path) {
 		return "", relayedOpenError("name in an ffconcat list")
+	}
+	if IsDiscTitle(path) {
+		return "", discTitleOpenError("name in an ffconcat list", path)
 	}
 	path = Decode(path)
 	if strings.ContainsAny(path, "\n\r\x00") {

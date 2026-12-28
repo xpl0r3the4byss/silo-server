@@ -207,8 +207,12 @@ func probeMediaFile(ctx context.Context, ffprobePath string, filePath string, li
 			return nil, err
 		}
 	}
-	if err := checkMediaReachesEnd(ctx, ffprobePath, filePath, raw, limits, preverified); err != nil {
-		return nil, err
+	// The clock of a disc title can restart, so its timestamps do not tell
+	// whether the data is complete. The disc's own tables placed every byte.
+	if !fspath.IsDiscTitle(filePath) {
+		if err := checkMediaReachesEnd(ctx, ffprobePath, filePath, raw, limits, preverified); err != nil {
+			return nil, err
+		}
 	}
 	// Joint packet reads check identity when consuming the packet. A
 	// canceled independent tail must still leave ordinary metadata usable.
@@ -231,6 +235,7 @@ func probeMediaFile(ctx context.Context, ffprobePath string, filePath string, li
 		return nil, errMP4Changed
 	}
 	probe := convertProbeDataForKind(raw, forceAudioDetails)
+	applyDiscTitle(filePath, probe)
 	applyMatroskaSubtitleTracks(ctx, filePath, probe)
 	if probe.Duration == 0 {
 		if frameRate, hasVideo := primaryVideoFrameRate(raw.Streams); hasVideo {

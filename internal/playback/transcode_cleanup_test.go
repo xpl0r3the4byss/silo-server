@@ -33,3 +33,20 @@ func TestCleanupOrphanedTranscodeDirsRequiresSeparatorBoundary(t *testing.T) {
 		}
 	}
 }
+
+func TestCleanupOrphanedTranscodeDirsKeepsCaches(t *testing.T) {
+	root := t.TempDir()
+	for _, name := range []string{"left-over", subtitleCacheDirName, DiscMenuCacheDirName} {
+		if err := os.Mkdir(filepath.Join(root, name), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if removed, err := CleanupOrphanedTranscodeDirs(root, nil, 0); err != nil || removed != 1 {
+		t.Fatalf("removed %d, %v; want only the left-over", removed, err)
+	}
+	for _, name := range []string{subtitleCacheDirName, DiscMenuCacheDirName} {
+		if _, err := os.Stat(filepath.Join(root, name)); err != nil {
+			t.Error(err)
+		}
+	}
+}

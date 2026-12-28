@@ -132,7 +132,7 @@ func queryOverlaySummaries(ctx context.Context, pool *pgxpool.Pool, contentIDs [
 		var file overlays.StoredFile
 		if err := rows.Scan(
 			&groupKey, &file.FilePath, &file.Resolution, &file.HDR, &file.CodecVideo, &file.CodecAudio,
-			&file.AudioChannels, &file.Container, &file.EditionKey, &file.VideoTracks, &file.AudioTracks, &file.HasSubtitles,
+			&file.AudioChannels, &file.Container, &file.EditionKey, &file.VideoTracks, &file.AudioTracks, &file.HasSubtitles, &file.DiscCount,
 		); err != nil {
 			return fmt.Errorf("scanning overlay summary row: %w", err)
 		}
@@ -201,7 +201,9 @@ func overlaySummariesQuery(contentIDs []string, filter AccessFilter) (string, []
 		SELECT winners.group_key, mf.file_path, coalesce(mf.resolution, ''), coalesce(mf.hdr, false),
 			coalesce(mf.codec_video, ''), coalesce(mf.codec_audio, ''), coalesce(mf.audio_channels, 0),
 			coalesce(mf.container, ''), coalesce(mf.edition_key, ''), mf.video_tracks, mf.audio_tracks,
-			%[4]s
+			%[4]s,
+			(SELECT count(DISTINCT mf.presentation_group_key) FROM media_files mf
+			 WHERE mf.content_id = winners.group_key AND mf.presentation_kind = 'disc' AND %[3]s)
 		FROM winners
 		JOIN media_files mf ON mf.id = winners.id
 	`, strings.Join(overlayTieColumns, ", "), ranked, where, overlaySummaryHasSubtitlesSQL, strings.Join(fileTieColumns, ", "))

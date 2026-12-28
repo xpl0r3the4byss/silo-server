@@ -22,6 +22,7 @@ import {
   Check,
   ChevronRight,
   Download,
+  Disc3,
   ExternalLink,
   Eye,
   Flag,
@@ -53,6 +54,9 @@ import { cn } from "@/lib/utils";
 import { numberText, type Translate, useT } from "@/i18n";
 import AddToCollectionDialog from "@/components/AddToCollectionDialog";
 import { Button } from "@/components/ui/button";
+import { discMenuHref } from "@/pages/discMenu/discMenuSession";
+import ChooseDiscDialog from "@/pages/discMenu/ChooseDiscDialog";
+import { CHOOSE_DISC_LABEL } from "@/pages/discMenu/discSet";
 import {
   Dialog,
   DialogContent,
@@ -61,7 +65,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { buildPlaybackHistoryHref } from "@/lib/mediaNavigation";
-import type { FileVersion, PlaybackVariant } from "@/api/types";
+import type { CatalogDisc, FileVersion, PlaybackVariant } from "@/api/types";
 import { canReportIssues, type IssueTarget, type IssueTargetKind } from "@/api/v2/issues";
 import { ReportProblemDialog } from "@/components/issues/ReportProblemDialog";
 import { useIssueStatus } from "@/hooks/queries/issues";
@@ -91,6 +95,9 @@ import { reportProblemVersions } from "./reportProblemVersions";
 import AudioTracksPopover from "./AudioTracksPopover";
 import SubtitlesPopover from "./SubtitlesPopover";
 import { isRightToLeft, readingArrowKey } from "@/lib/direction";
+
+// Not in the shared translation catalog yet.
+const DISC_MENU_LABEL = "Disc menu";
 
 // Keep hover feedback on the compositor. Repainting these controls while the detail backdrop is
 // animating can stall the main thread on image-heavy movie and series pages.
@@ -293,6 +300,8 @@ export interface ActionBarProps {
   /** Enables the admin "Seek Previews" action; the server must offer seek previews. */
   canManageTrickplay?: boolean;
   versions?: FileVersion[];
+  /** The disc set to choose from, when the title has one. */
+  discs?: CatalogDisc[];
   playbackVariants?: PlaybackVariant[];
   selectedVersion?: FileVersion | null;
   /** The file Start Over plays: the first part of selectedVersion's presentation. */
@@ -395,6 +404,7 @@ export default function ActionBar({
   canEditMarkers = false,
   canManageTrickplay = false,
   versions,
+  discs,
   playbackVariants,
   selectedVersion,
   restartVersion,
@@ -1174,6 +1184,20 @@ export default function ActionBar({
   // The subtitle control is available even when the selected file has no
   // embedded tracks because downloaded subtitles are loaded on demand.
   const hasStreamControls = Boolean(selectedVersion);
+  const [choosingDisc, setChoosingDisc] = useState(false);
+  const hasDiscSet = (discs?.length ?? 0) > 1;
+  const openDiscMenu = (fileId: number) =>
+    navigate(discMenuHref(fileId), { state: { returnHref: currentHref } });
+  const chooseDisc = (disc: CatalogDisc) => {
+    setChoosingDisc(false);
+    if (disc.disc_menu) {
+      openDiscMenu(disc.file_id);
+      return;
+    }
+    // A disc without menus, such as a Blu-ray, becomes the version to play.
+    const version = versions?.find((v) => v.file_id === disc.file_id);
+    if (version) onSelectVersion?.(version);
+  };
 
   return (
     <div className="detail-action-bar space-y-2.5" data-compact-mobile={compactMobile || undefined}>
@@ -1506,6 +1530,30 @@ export default function ActionBar({
           data-nav-group
           className="detail-stream-actions flex min-w-0 flex-wrap items-center gap-2"
         >
+          {hasDiscSet && discs && (
+            <>
+              <Button variant="outline" size="sm" onClick={() => setChoosingDisc(true)}>
+                <Disc3 />
+                {CHOOSE_DISC_LABEL}
+              </Button>
+              <ChooseDiscDialog
+                discs={discs}
+                open={choosingDisc}
+                onOpenChange={setChoosingDisc}
+                onChoose={chooseDisc}
+              />
+            </>
+          )}
+          {!hasDiscSet && selectedVersion?.disc_menu && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => openDiscMenu(selectedVersion.file_id)}
+            >
+              <Disc3 />
+              {DISC_MENU_LABEL}
+            </Button>
+          )}
           {versions && hasMultipleVersions && selectedVersion && onSelectVersion && (
             <VersionDropdown
               versions={versions}

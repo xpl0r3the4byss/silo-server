@@ -324,6 +324,28 @@ func itemExtrasOf(extras []catalogpkg.ItemExtraInfo) []ItemExtraInfo {
 	return out
 }
 
+// CatalogDisc is one disc of a set. A set belongs to a movie or to a season.
+type CatalogDisc struct {
+	Number          int    `json:"number" example:"2"`
+	SeasonNumber    int    `json:"season_number,omitempty" doc:"The season the disc's name gives"`
+	Label           string `json:"label,omitempty" doc:"What the disc is called besides its number" example:"Theatrical Cut"`
+	FileID          ID     `json:"file_id" example:"120"`
+	DurationSeconds int    `json:"duration_seconds,omitempty" doc:"Length of the disc's main title"`
+	ExtraCount      int    `json:"extra_count,omitempty" doc:"Other titles on the disc"`
+	DiscMenu        bool   `json:"disc_menu,omitempty" doc:"The disc has menus; see stepPlaybackDiscMenu"`
+}
+
+func catalogDiscsOf(discs []catalogpkg.Disc) []CatalogDisc {
+	out := make([]CatalogDisc, 0, len(discs))
+	for _, d := range discs {
+		out = append(out, CatalogDisc{
+			Number: d.Number, SeasonNumber: d.Season, Label: d.Label, FileID: IDFromInt(int64(d.FileID)),
+			DurationSeconds: d.Duration, ExtraCount: d.Extras, DiscMenu: d.Menu,
+		})
+	}
+	return out
+}
+
 // FileVersion is one playable file of an item.
 type FileVersion struct {
 	FileID                   ID                                `json:"file_id" example:"120"`
@@ -356,6 +378,7 @@ type FileVersion struct {
 	Credits                  *catalogpkg.Marker                `json:"credits,omitempty"`
 	Recap                    *catalogpkg.Marker                `json:"recap,omitempty"`
 	Preview                  *catalogpkg.Marker                `json:"preview,omitempty"`
+	DiscMenu                 bool                              `json:"disc_menu,omitempty" doc:"The file is a DVD image with menus; see stepPlaybackDiscMenu"`
 }
 
 // FileVersionCollection is an item's versions.
@@ -426,6 +449,7 @@ type CatalogItemDetail struct {
 	RatingSources                   []CatalogRatingSource                `json:"rating_sources,omitempty" doc:"Per-source ratings on a 0-100 scale for movies and series; absent when there are none. Only the sources clients show, in the same order as ratings, except for a viewer who curates the item's metadata, who gets every stored source. Title pages render ratings, not this list."`
 	Ratings                         []CatalogRating                      `json:"ratings" doc:"The external ratings a title page shows, in display order: IMDb and TMDB, plus the sources an administrator turned on. Render every entry as its name and display text. Empty, never null"`
 	Extras                          []ItemExtraInfo                      `json:"extras,omitempty"`
+	Discs                           []CatalogDisc                        `json:"discs,omitempty" doc:"The numbered disc images to choose from, in order, when there are two or more"`
 	FolderPaths                     []string                             `json:"folder_paths,omitempty" doc:"Absent for viewers without file-path visibility"`
 	Subtitles                       []catalogpkg.SubtitleInfo            `json:"subtitles" doc:"Empty, never null"`
 	Intro                           *catalogpkg.Marker                   `json:"intro,omitempty"`
@@ -1506,7 +1530,7 @@ func fileVersionOf(v catalogpkg.FileVersion) FileVersion {
 		PresentationGroupKey: v.PresentationGroupKey, PresentationPartIndex: v.PresentationPartIndex, PresentationPartTotal: v.PresentationPartTotal,
 		MultiEpisodeStart: v.MultiEpisodeStart, MultiEpisodeEnd: v.MultiEpisodeEnd, EffectiveAudioTrackIndex: v.EffectiveAudioTrackIndex,
 		EffectiveAudioLanguage: v.EffectiveAudioLanguage, VideoTracks: videoTracksOf(v.VideoTracks), AudioTracks: v.AudioTracks, SubtitleTracks: v.SubtitleTracks,
-		Chapters: v.Chapters, Intro: v.Intro, Credits: v.Credits, Recap: v.Recap, Preview: v.Preview,
+		Chapters: v.Chapters, Intro: v.Intro, Credits: v.Credits, Recap: v.Recap, Preview: v.Preview, DiscMenu: v.DiscMenu,
 	}
 }
 
@@ -1599,7 +1623,7 @@ func catalogItemDetailOf(d *catalogpkg.ItemDetail, sel ratingsources.Selection) 
 		ClearArtURL: d.ClearArtURL, DiscURL: d.DiscURL, BackdropURLs: d.BackdropURLs,
 		FirstAirDate: calendarDatePtr(d.FirstAirDate), AirTime: d.AirTime, AirTimezone: d.AirTimezone, SeasonCount: d.SeasonCount, EpisodeCount: d.EpisodeCount,
 		AirDate: d.AirDate, IsSpecials: d.IsSpecials, UserData: watchRollupOf(d.SeasonUserData), UserRating: d.UserRating,
-		Versions: fileVersionsOf(d.Versions), PlaybackVariants: playbackVariantsOf(d.PlaybackVariants), Videos: d.Videos, RatingSources: catalogRatingSourcesOf(ratingSources), Ratings: catalogRatingsOf(d, sel), Extras: itemExtrasOf(d.Extras),
+		Versions: fileVersionsOf(d.Versions), PlaybackVariants: playbackVariantsOf(d.PlaybackVariants), Videos: d.Videos, RatingSources: catalogRatingSourcesOf(ratingSources), Ratings: catalogRatingsOf(d, sel), Extras: itemExtrasOf(d.Extras), Discs: catalogDiscsOf(d.Discs),
 		FolderPaths: d.FolderPaths, Subtitles: NonNil(d.Subtitles), Intro: d.Intro, Credits: d.Credits, Recap: d.Recap, Preview: d.Preview,
 		EffectiveVersionResolution: d.EffectiveVersionResolution,
 		EffectiveVersionHDR:        d.EffectiveVersionHDR, EffectiveVersionCodecVideo: d.EffectiveVersionCodecVideo, EffectiveVersionEditionKey: d.EffectiveVersionEditionKey,
